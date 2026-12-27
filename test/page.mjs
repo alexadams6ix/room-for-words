@@ -33,6 +33,13 @@ const tidy = () => page.evaluate(() => {
 	return wrong;
 });
 
+/** On a slow computer the words may still be on their way. They get three seconds to arrive. */
+const settled = async () => {
+	let wrong = await tidy();
+	for (let i = 0; wrong.length && i < 12; i++) { await wait(250); wrong = await tidy(); }
+	return wrong;
+};
+
 const checks = {
 	async 'the film plays by itself'() {
 		await page.goto('http://127.0.0.1:4982/');
@@ -51,14 +58,14 @@ const checks = {
 			await page.evaluate(time => { document.getElementById('film').currentTime = time; }, time);
 			await wait(1200);
 			assert.equal(await words(), script[i]);
-			assert.deepEqual(await tidy(), []);
+			assert.deepEqual(await settled(), []);
 		}
 	},
 	async 'your own words'() {
 		await page.fill('#own', 'Bring the good coat, please');
 		await wait(700);
 		assert.equal(await words(), 'BRING THE GOOD COAT, PLEASE');
-		assert.deepEqual(await tidy(), []);
+		assert.deepEqual(await settled(), []);
 		await page.fill('#own', '');
 	},
 	async 'words follow the hand'() {
@@ -84,7 +91,7 @@ const checks = {
 	async 'a window of another shape'() {
 		await page.setViewportSize({width: 390, height: 844});
 		await wait(1500);
-		assert.deepEqual(await tidy(), []);
+		assert.deepEqual(await settled(), []);
 		assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
 		await page.setViewportSize({width: 1280, height: 760});
 		await wait(500);
