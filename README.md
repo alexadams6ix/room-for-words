@@ -70,4 +70,4 @@ The scout can be the same file as the film. A small copy is kinder to the batter
 
 The code is MIT. It was written with AI assistance (Claude Code). The font is under the [Open Font License](fonts/OFL.txt).
 
-The film is a cut of *The Thaw Knocks*. We made it with AI in [Imagera](https://imagera.ai), our studio for pictures, films, voices and music. You may show it together with this demo.
+The film is a cut of *The Thaw*. We made it with AI in [Imagera](https://imagera.ai), our studio for pictures, films, voices and music, and the whole minute plays on our [Longform page](https://imagera.ai/longform). You may show it together with this demo.
