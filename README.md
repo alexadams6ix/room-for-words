@@ -11,7 +11,7 @@ There is no list of positions. The page works them out while the film plays, for
 ## How it works
 
 1. **Look.** Eight times per second of film, the picture is drawn onto a small canvas with about 1,300 squares of 4 × 4 pixels. A square is loud when its pixels differ from their neighbours, when it changed since the last look, or when it is much brighter or darker than its surroundings. ([`eye.js`](src/eye.js))
-2. **Find.** Every rectangle of squares gets a score. Quiet squares add to it, loud ones take away. On a wide window that is about 230,000 rectangles. A table of running totals gives the sum of any of them with four reads. ([`space.js`](src/space.js))
+2. **Find.** Every rectangle of squares gets a score. Quiet squares add to it, loud ones take away. In a window of 1440 × 900 that is about 250,000 rectangles. A table of running totals gives the sum of any of them with four reads. ([`space.js`](src/space.js))
 3. **Fill.** The typeface, [Anybody](https://github.com/Etcetera-Type-Co/Anybody), has a width axis from 50 to 150. For each size of rectangle the words try every way to break into lines, and each line gets the width that fills it from edge to edge. ([`words.js`](src/words.js))
 4. **Look ahead.** A second, tiny copy of the film runs through once at four times the speed (at double speed, if it also has to find the cuts). So the words know the whole shot before you see it. If one place stays quiet until the cut, they take it and stay. If not, they leave in time. ([`room.js`](src/room.js))
 
