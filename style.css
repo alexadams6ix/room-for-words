@@ -46,6 +46,7 @@ a:hover { text-decoration-color: currentcolor; }
 .key::after { content: ""; position: absolute; inset: -5px -4px; }
 .key:hover { border-color: rgb(246 239 226 / .5); }
 .key[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--night); }
+.key:disabled { opacity: .5; cursor: default; }
 .key:focus-within { outline: 2px solid var(--lamp); outline-offset: 3px; }
 .round { width: 36px; padding: 0; }
 .round svg { width: 14px; fill: currentcolor; }

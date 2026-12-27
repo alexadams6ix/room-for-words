@@ -201,34 +201,47 @@ own.addEventListener('keydown', event => { if (event.key === 'Enter') { own.blur
 
 /* Your own film, picture or camera */
 
-let stream = null;
+const both = () => Promise.all([ready(film), ready(scout)]);
+let url = '';
 function clear() {
-	stream?.getTracks().forEach(track => track.stop());
-	stream = null;
-	camera.ariaPressed = false;
+	film.srcObject?.getTracks().forEach(track => track.stop());
 	film.srcObject = null;
+	film.onerror = null;
 	film.removeAttribute('poster');
+	camera.ariaPressed = false;
 	still.hidden = true;
+	URL.revokeObjectURL(url);
 	say('');
 }
-async function open(file) {
-	if (!file || !/^(video|image)\//.test(file.type)) { say('That is not a film or a picture.'); return; }
+
+/** Whoever chooses again while something still loads gets the newest choice. */
+let newest = 0;
+async function show(words, load, options) {
+	const mine = ++newest;
 	clear();
-	const url = URL.createObjectURL(file);
-	script = ['Room for words'];
+	script = words;
 	room.say(own.value.trim() ? [own.value] : script);
-	if (file.type.startsWith('image/')) {
-		go(false);
-		still.src = url;
-		still.hidden = false;
-		await still.decode();
-		start({live: still});
-		return;
-	}
-	film.src = scout.src = url;
-	film.onerror = () => say('This browser can’t play that film. An MP4 works everywhere.');
-	await Promise.all([ready(film), ready(scout)]);
-	start();
+	await load();
+	if (mine !== newest) { return false; }
+	still.hidden = options.live !== still;
+	start(options);
+	return true;
+}
+function open(file) {
+	if (!file || !/^(video|image)\//.test(file.type)) { say('That is not a film or a picture.'); return; }
+	const picture = file.type.startsWith('image/');
+	show(['Room for words'], async () => {
+		url = URL.createObjectURL(file);
+		if (picture) {
+			go(false);
+			still.src = url;
+			await still.decode();
+		} else {
+			film.onerror = () => say('This browser can’t play that film. An MP4 works everywhere.');
+			film.src = scout.src = url;
+			await both();
+		}
+	}, picture ? {live: still} : {}).catch(() => say('This browser can’t show that picture.'));
 }
 $('file').onchange = event => { open(event.target.files[0]); event.target.value = ''; };
 for (const kind of ['dragover', 'dragleave', 'drop']) {
@@ -239,33 +252,23 @@ for (const kind of ['dragover', 'dragleave', 'drop']) {
 	});
 }
 camera.onclick = async () => {
-	if (stream) {
-		clear();
-		ours();
-		script = THAW.script;
-		room.say(own.value.trim() ? [own.value] : script);
-		await Promise.all([ready(film), ready(scout)]);
-		start(THAW);
+	if (film.srcObject) {
+		await show(THAW.script, () => { ours(); return both(); }, THAW);
 		return;
 	}
-	try {
-		const live = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 1280}, height: {ideal: 720}, facingMode: 'user'}});
-		clear();
-		stream = live;
-	} catch {
-		say('No camera, or no permission to use it.');
-		return;
-	}
-	camera.ariaPressed = true;
-	film.srcObject = stream;
-	script = ['After you'];
-	room.say(own.value.trim() ? [own.value] : script);
-	go(true);
-	await ready(film);
-	start({live: film, mirrored: true});
-	say('Move into the words. The picture stays in this page.');
+	camera.disabled = true;
+	const live = await navigator.mediaDevices?.getUserMedia({video: {width: {ideal: 1280}, height: {ideal: 720}, facingMode: 'user'}}).catch(() => null);
+	camera.disabled = false;
+	if (!live) { say('No camera, or no permission to use it.'); return; }
+	const shown = await show(['After you'], () => {
+		film.srcObject = live;
+		camera.ariaPressed = true;
+		go(true);
+		return ready(film);
+	}, {live: film, mirrored: true});
+	if (shown) { say('Move into the words. The picture stays in this page.'); }
 };
 
 room.say(script);
-await Promise.all([ready(film), ready(scout)]);
+await both();
 start(THAW);
