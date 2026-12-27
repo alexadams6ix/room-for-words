@@ -141,7 +141,8 @@ export class Room {
 		return {x: (wide - w) / 2, y: (high - h) / 2, w, h};
 	}
 
-	/** Sends the scout through the film at four times the speed, once. */
+	/** Sends the scout through the film once, fast. When it also has to find the cuts it takes more time, so that it knows
+	 * better when they were: at high speed the picture and the clock of a video drift apart. */
 	#scout() {
 		const {scout} = this;
 		if (!this.grid || this.#live || !scout?.src && !scout?.currentSrc) { return; }
@@ -190,7 +191,7 @@ export class Room {
 		};
 		scout.loop = false;
 		scout.currentTime = 0;
-		scout.playbackRate = 4;
+		scout.playbackRate = this.#given ? 4 : 2;
 		scout.requestVideoFrameCallback(next);
 		scout.play().catch(() => {});
 	}

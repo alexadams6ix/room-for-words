@@ -108,7 +108,7 @@ const checks = {
 		const found = await page.evaluate(() => window.room.cuts);
 		const real = [3.6, 7.4, 10.5, 14.1, 17.9, 21.5, 25.7, 29.3];
 		const hits = real.filter(cut => found.some(time => Math.abs(time - cut) < 0.35)).length;
-		console.log(`     found ${hits} of 8 cuts, and ${found.length - hits} more`);
+		console.log(`     found ${hits} of 8 cuts, and ${found.length - hits} more: ${found.map(time => time.toFixed(2)).join(' ')}`);
 		assert.ok(hits >= 6 && found.length - hits <= 2);
 		assert.equal(await words(), 'ROOM FOR WORDS');
 	},
