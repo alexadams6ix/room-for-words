@@ -1,0 +1,45 @@
+name: Test and publish
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  sums:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 24}
+      - run: npm test
+  browsers:
+    # Macs, because there all three can play an ordinary MP4.
+    runs-on: macos-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: {browser: [chrome, firefox, webkit]}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: {node-version: 24}
+      - run: npm install --no-save --no-audit --no-fund playwright@1.66.1
+      - run: npx playwright install ${{ matrix.browser }}
+      - run: node test/page.mjs ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "page-${{ matrix.browser }}", path: "page-*.png"}
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: sums
+    runs-on: ubuntu-latest
+    permissions: {pages: write, id-token: write}
+    environment: {name: github-pages, url: "${{ steps.pages.outputs.page_url }}"}
+    steps:
+      - uses: actions/checkout@v7
+      - run: mkdir _site && cp -R index.html style.css icon.svg share.jpg src films fonts _site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+      - id: pages
+        uses: actions/deploy-pages@v5

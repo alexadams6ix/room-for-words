@@ -1,0 +1,16 @@
+{
+	"name": "room-for-words",
+	"version": "1.0.0",
+	"description": "Titles that look for the quiet part of a film, stretch to fill it and step aside when somebody walks in",
+	"license": "MIT",
+	"author": "imagera.ai Team <support@imagera.ai> (https://imagera.ai)",
+	"homepage": "https://alexadams6ix.github.io/room-for-words/",
+	"repository": {"type": "git", "url": "git+https://github.com/alexadams6ix/room-for-words.git"},
+	"type": "module",
+	"exports": {".": "./src/room.js", "./*": "./src/*"},
+	"files": ["src", "fonts"],
+	"scripts": {
+		"start": "node test/serve.mjs",
+		"test": "node --test test/space.test.js"
+	}
+}
