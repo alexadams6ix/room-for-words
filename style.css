@@ -78,6 +78,7 @@ footer p + p { margin-top: 14px; }
 	.keys { grid-column: 1 / -1; justify-content: space-between; }
 	.keys .key { flex: 1; padding: 0 8px; }
 	.note { margin-top: 4px; }
+	.note span { display: none; }
 	.how, .use, footer { padding-top: 64px; }
 	.how ol { margin-top: 32px; gap: 40px; }
 	.how canvas { aspect-ratio: 1; }

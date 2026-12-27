@@ -134,13 +134,23 @@ room.onframe = now => {
 	if (view && now - told > 500) {
 		told = now;
 		if (curtain.goal && room.effort) {
-			say(`Picked 1 of ${numbers.format(room.effort.rooms)} rectangles in ${Math.max(0.1, room.effort.milliseconds).toFixed(1)} ms. Dots are loud, empty squares are quiet.`);
-		} else if (note.dataset.kind === 'effort') { say(''); }
-		if (curtain.goal) { note.dataset.kind = 'effort'; }
+			say(`Picked 1 of ${numbers.format(room.effort.rooms)} rectangles in ${Math.max(0.1, room.effort.milliseconds).toFixed(1)} ms.`, 'Dots are loud, empty squares are quiet.');
+		} else if (note.ariaLive === 'off') { say(''); }
 		if (room.effort) { $('rooms').textContent = numbers.format(room.effort.rooms); }
 	}
 };
-function say(text) { note.dataset.kind = ''; if (note.textContent !== text) { note.textContent = text; } }
+
+/** `more` is for wide windows: on a phone the line has room for one sentence. It comes with numbers that change all the
+ * time, so a screen reader does not read those out. */
+function say(text, more = '') {
+	if (note.firstChild?.data === text) { return; }
+	note.ariaLive = more ? 'off' : 'polite';
+	const rest = document.createElement('span');
+	rest.textContent = more && ` ${more}`;
+	const {offsetHeight} = $('bottom');
+	note.replaceChildren(document.createTextNode(text), rest);
+	if ($('bottom').offsetHeight !== offsetHeight) { keepFree(); }
+}
 
 /* Hold the film to see, pull the words to move them */
 
