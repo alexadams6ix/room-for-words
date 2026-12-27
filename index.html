@@ -17,10 +17,10 @@
 </head>
 <body>
 <main>
-	<section class="stage" id="stage" aria-label="The film">
-		<video id="film" poster="films/thaw.jpg" muted playsinline loop preload="auto" tabindex="-1"></video>
+	<section class="stage" id="stage" aria-label="The film" data-big="films/thaw-1080.mp4" data-small="films/thaw-720.mp4" data-ahead="films/thaw-scout.mp4">
+		<video id="film" poster="films/thaw.jpg" crossorigin="anonymous" muted playsinline loop preload="auto" tabindex="-1"></video>
 		<img id="still" alt="" hidden>
-		<video id="scout" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+		<video id="scout" crossorigin="anonymous" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
 		<canvas id="sees" aria-hidden="true"></canvas>
 		<div class="home" id="home" role="img"></div>
 

@@ -2,6 +2,9 @@
 
 const NIGHT = '5, 7, 10';
 
+/** A room in pixels: left, top, width, height. */
+export const outline = ({wide, high}, {col, row, w, h}) => [col * wide, row * high, w * wide, h * high];
+
 /**
  * @param {CanvasRenderingContext2D} pen
  * @param {object} view from `room.view`
@@ -14,7 +17,7 @@ export function draw(pen, view, shown, {dots = true, room = true, boxes = true} 
 	pen.setTransform(scale, 0, 0, scale, 0, 0);
 	pen.clearRect(0, 0, view.width, view.height);
 	if (shown <= 0.002) { return; }
-	const {cols, rows, square, busy, color, limit} = view;
+	const {cols, rows, wide, high, busy, color, limit} = view;
 	const ink = view.tint.join(', ');
 	pen.fillStyle = `rgba(${NIGHT}, ${0.9 * shown})`;
 	pen.fillRect(0, 0, view.width, view.height);
@@ -30,12 +33,12 @@ export function draw(pen, view, shown, {dots = true, room = true, boxes = true} 
 				const open = Math.min(1, Math.max(0, 3 * (1.35 * shown - near)));
 				const loud = Math.min(1, busy[cell] / (2.4 * limit));
 				const quiet = busy[cell] < limit;
-				const radius = quiet ? 0.7 : 0.5 * square * (0.25 + 0.7 * loud) * open;
+				const radius = quiet ? 0.7 : 0.5 * Math.min(wide, high) * (0.25 + 0.7 * loud) * open;
 				const [r, g, b] = [color[3 * cell], color[3 * cell + 1], color[3 * cell + 2]];
 				const lift = 235 / Math.max(90, r, g, b);
 				pen.fillStyle = quiet ? `rgba(${ink}, ${0.32 * open})` : `rgb(${r * lift} ${g * lift} ${b * lift})`;
 				pen.beginPath();
-				pen.arc((col + 0.5) * square, (row + 0.5) * square, Math.max(0, radius), 0, 7);
+				pen.arc((col + 0.5) * wide, (row + 0.5) * high, Math.max(0, radius), 0, 7);
 				pen.fill();
 			}
 		}
@@ -43,7 +46,7 @@ export function draw(pen, view, shown, {dots = true, room = true, boxes = true} 
 	pen.lineWidth = 1 / Math.min(1, scale);
 	if (room && chosen) {
 		pen.strokeStyle = `rgba(${ink}, ${0.9 * shown})`;
-		pen.strokeRect(chosen.col * square, chosen.row * square, chosen.w * square, chosen.h * square);
+		pen.strokeRect(...outline(view, chosen));
 	}
 	if (boxes) {
 		pen.strokeStyle = `rgba(${ink}, ${0.5 * shown})`;

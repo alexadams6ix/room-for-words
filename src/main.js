@@ -14,12 +14,18 @@ const [stage, film, scout, still, sees, home, shots, play, own, see, camera, not
 	['stage', 'film', 'scout', 'still', 'sees', 'home', 'shots', 'play', 'own', 'see', 'camera', 'note'].map($);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-const wide = Math.max(innerWidth, innerHeight * 16 / 9) * devicePixelRatio > 1500 && !navigator.connection?.saveData;
-film.src = `films/thaw-${wide ? 1080 : 720}.mp4`;
-scout.src = 'films/thaw-scout.mp4';
+/** Phones and tablets get the small film. It loads faster, and nobody sees the difference there. */
+const large = matchMedia('(min-width: 1100px) and (pointer: fine)').matches && !navigator.connection?.saveData;
+function ours() {
+	const {big, small, ahead} = stage.dataset;
+	film.src = large ? big : small;
+	scout.src = ahead;
+}
+ours();
 
 await Words.load();
 const room = window.room = new Room({home, film, scout});
+const drawings = figures(room, film, () => rest());
 let script = THAW.script;
 
 function keepFree() {
@@ -40,7 +46,31 @@ const running = on => {
 };
 film.addEventListener('play', () => running(true));
 film.addEventListener('pause', () => running(false));
-play.onclick = () => (film.paused ? film.play() : film.pause());
+play.onclick = () => go(film.paused);
+
+/** Out of sight the film stops. The drawings below go on from what the scout has seen, and that needs no film. */
+let wanted = false;
+let away = false;
+function go(on = wanted) {
+	wanted = on;
+	if (wanted && !away) { film.play().catch(() => {}); } else { film.pause(); }
+}
+const filmTime = room.clock;
+new IntersectionObserver(([{isIntersecting}]) => {
+	if (away === !isIntersecting) { return; }
+	away = !isIntersecting;
+	if (away && wanted && !room.live && !calm.matches) {
+		const from = film.currentTime - performance.now() / 1000;
+		room.clock = () => (from + performance.now() / 1000) % film.duration;
+	} else if (!away && room.clock !== filmTime) {
+		film.currentTime = room.clock();
+		room.clock = filmTime;
+	}
+	go();
+	rest();
+}).observe(stage);
+const rest = () => { room.asleep = document.hidden || away && !drawings.size; };
+document.addEventListener('visibilitychange', rest);
 
 /** The scout needs a head start: the first shot, or a second and a half. */
 async function start({cuts = [], live = null, mirrored = false} = {}) {
@@ -52,7 +82,7 @@ async function start({cuts = [], live = null, mirrored = false} = {}) {
 	const until = performance.now() + 1500;
 	const first = (cuts[0] ?? 3) / (film.duration || 30);
 	while (room.read < first && performance.now() < until) { await new Promise(requestAnimationFrame); }
-	if (!calm.matches) { film.play().catch(() => {}); }
+	go(!calm.matches);
 }
 const ready = media => new Promise(done => (media.readyState >= 1 ? done() : media.addEventListener('loadedmetadata', done, {once: true})));
 
@@ -178,7 +208,7 @@ async function open(file) {
 	script = ['Room for words'];
 	room.say(own.value.trim() ? [own.value] : script);
 	if (file.type.startsWith('image/')) {
-		film.pause();
+		go(false);
 		still.src = url;
 		still.hidden = false;
 		await still.decode();
@@ -201,8 +231,7 @@ for (const kind of ['dragover', 'dragleave', 'drop']) {
 camera.onclick = async () => {
 	if (stream) {
 		clear();
-		film.src = `films/thaw-${wide ? 1080 : 720}.mp4`;
-		scout.src = 'films/thaw-scout.mp4';
+		ours();
 		script = THAW.script;
 		room.say(own.value.trim() ? [own.value] : script);
 		await Promise.all([ready(film), ready(scout)]);
@@ -221,15 +250,12 @@ camera.onclick = async () => {
 	film.srcObject = stream;
 	script = ['After you'];
 	room.say(own.value.trim() ? [own.value] : script);
-	await film.play();
+	go(true);
+	await ready(film);
 	start({live: film, mirrored: true});
 	say('Move into the words. The picture stays in this page.');
 };
 
-document.addEventListener('visibilitychange', () => { room.asleep = document.hidden; });
-new IntersectionObserver(([entry]) => { stage.dataset.seen = entry.isIntersecting; }).observe(stage);
-
 room.say(script);
 await Promise.all([ready(film), ready(scout)]);
 start(THAW);
-figures(room, film);

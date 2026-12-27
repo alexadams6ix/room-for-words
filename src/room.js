@@ -46,6 +46,8 @@ export class Room {
 	constructor({home, film, scout, keep = {top: 24, right: 24, bottom: 24, left: 24}}) {
 		Object.assign(this, {home, film, scout, keep});
 		this.words = new Words(home);
+		/** The second of the film that people see. */
+		this.clock = () => film.currentTime;
 		this.script = [''];
 		new ResizeObserver(() => this.#measure()).observe(home);
 		this.#measure();
@@ -90,7 +92,7 @@ export class Room {
 
 	/** The words were pulled to this place, in pixels. They look for room close by until the next cut. */
 	pull(x, y) {
-		this.#near = [x / this.grid.square, y / this.grid.square];
+		this.#near = [x / this.grid.wide, y / this.grid.high];
 		this.#room = null;
 		this.#moving = true;
 		this.#plan();
@@ -115,11 +117,12 @@ export class Room {
 		const side = Math.sqrt(width * height / SQUARES);
 		const cols = Math.round(width / side);
 		const rows = Math.round(height / side);
-		const square = Math.max(width / cols, height / rows);
+		// Almost squares: they fill the window without a rest.
+		const [wide, high] = [width / cols, height / rows];
 		const other = cols !== this.grid?.cols || rows !== this.grid?.rows;
 		const {top, right, bottom, left} = this.keep;
-		this.grid = {cols, rows, square, width, height, air: 0.4 * square, edge: {
-			top: Math.ceil(top / square), right: Math.ceil(right / square), bottom: Math.ceil(bottom / square), left: Math.ceil(left / square)}};
+		this.grid = {cols, rows, wide, high, width, height, air: 0.4 * side, edge: {
+			top: Math.ceil(top / high), right: Math.ceil(right / wide), bottom: Math.ceil(bottom / high), left: Math.ceil(left / wide)}};
 		this.#suited = {};
 		this.#shot = -1;
 		if (other) {
@@ -145,6 +148,7 @@ export class Room {
 		let last = -1;
 		const recent = [];
 		let looks = 0;
+		let since = 0;
 		const look = time => {
 			const at = Math.floor(time * LOOKS);
 			if (this.#sights[at] || this.#live) { return; }
@@ -174,8 +178,14 @@ export class Room {
 			if (run !== this.run || scout.ended) { return; }
 			look(frame.mediaTime);
 			looks++;
-			// Safari shows only a few pictures of a film that runs this fast. Then half the speed gives twice the looks.
-			if (scout.playbackRate > 2 && frame.mediaTime > 1.5 && looks < 0.6 * frame.mediaTime * LOOKS) { scout.playbackRate = 2; }
+			// Safari, and any slow computer, shows only a few pictures of a film that runs this fast. Then half the speed gives
+			// twice the looks.
+			const seconds = frame.mediaTime - since;
+			if (scout.playbackRate > 1 && seconds > 1.5 && looks < 0.6 * seconds * LOOKS) {
+				scout.playbackRate /= 2;
+				since = frame.mediaTime;
+				looks = 0;
+			}
 			scout.requestVideoFrameCallback(next);
 		};
 		scout.loop = false;
@@ -211,13 +221,12 @@ export class Room {
 	}
 
 	#suits() {
-		const {cols, rows, square, air} = this.grid;
-		return this.#suited[this.words.text] ??= this.words.suits(cols, rows, square, air);
+		return this.#suited[this.words.text] ??= this.words.suits(this.grid);
 	}
 
 	#inPixels({col, row, w, h}) {
-		const {square, air} = this.grid;
-		return {x: col * square + air, y: row * square + air, w: w * square - 2 * air, h: h * square - 2 * air};
+		const {wide, high, air} = this.grid;
+		return {x: col * wide + air, y: row * high + air, w: w * wide - 2 * air, h: h * high - 2 * air};
 	}
 
 	#speak() {
@@ -229,7 +238,7 @@ export class Room {
 
 	/** The ground of the next seconds, and the best room on it. */
 	#survey(seconds) {
-		const ground = this.#ground(this.film.currentTime + EARLY, seconds);
+		const ground = this.#ground(this.clock() + EARLY, seconds);
 		if (!ground) { return null; }
 		ground.limit = limitOf(ground.busy);
 		ground.quiet = quietness(ground.busy, ground.limit);
@@ -285,7 +294,7 @@ export class Room {
 		const seconds = Math.min(0.05, (now - this.#last) / 1000);
 		this.#last = now;
 		if (!this.grid || this.asleep) { return; }
-		const time = this.film.currentTime + EARLY;
+		const time = this.clock() + EARLY;
 		const shot = this.#live ? 0 : this.#cuts.filter(cut => cut > 0 && cut <= time).length;
 		if (shot !== this.#shot && (this.film.readyState >= 2 || this.#live)) {
 			this.#shot = shot;

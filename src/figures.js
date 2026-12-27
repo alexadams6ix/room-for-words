@@ -1,13 +1,17 @@
 /** The four small drawings under the film. They show what the room is doing right now. */
 
 import {bestRoom, limitOf, quietness} from './space.js';
-import {draw} from './view.js';
+import {draw, outline} from './view.js';
 
 const PAPER = '246, 239, 226';
 
-export function figures(room, film) {
+/** @returns {Set<HTMLCanvasElement>} the drawings that are on the screen right now */
+export function figures(room, film, onchange) {
 	const seen = new Set();
-	const watch = new IntersectionObserver(entries => entries.forEach(({target, isIntersecting}) => seen[isIntersecting ? 'add' : 'delete'](target)));
+	const watch = new IntersectionObserver(entries => {
+		for (const {target, isIntersecting} of entries) { seen[isIntersecting ? 'add' : 'delete'](target); }
+		onchange();
+	});
 	for (const canvas of document.querySelectorAll('[data-figure]')) { watch.observe(canvas); }
 	setInterval(() => {
 		const {view} = room;
@@ -19,6 +23,7 @@ export function figures(room, film) {
 			drawings[canvas.dataset.figure](canvas.getContext('2d'), view, room, film);
 		}
 	}, 90);
+	return seen;
 }
 
 /** The whole stage, small and in the middle, whatever its shape. */
@@ -50,7 +55,7 @@ const drawings = {
 		ink.fillRect(0, 0, view.width, view.height);
 		// The best ones close to nine places: what else was on offer.
 		const ground = {...view, quiet: quietness(view.busy, limitOf(view.busy))};
-		const box = ({col, row, w, h}) => [col, row, w, h].map(value => value * view.square);
+		const box = room => outline(view, room);
 		ink.lineWidth = 1 / scale;
 		for (const x of [0.2, 0.5, 0.8]) {
 			for (const y of [0.2, 0.5, 0.8]) {
@@ -75,7 +80,7 @@ const drawings = {
 		pen.clearRect(0, 0, canvas.width, canvas.height);
 		if (!view.room) { return; }
 		// Close up: only the chosen room, as big as the drawing allows.
-		const [x, y, w, h] = [view.room.col, view.room.row, view.room.w, view.room.h].map(value => value * view.square);
+		const [x, y, w, h] = outline(view, view.room);
 		const scale = Math.min(0.88 * canvas.width / w, 0.8 * canvas.height / h);
 		pen.setTransform(scale, 0, 0, scale, canvas.width / 2 - scale * (x + w / 2), canvas.height / 2 - scale * (y + h / 2));
 		pen.lineWidth = 2.5 / scale;
@@ -104,7 +109,7 @@ const drawings = {
 		const at = time => 6 * unit + 88 * unit * time / long;
 		pen.textBaseline = 'middle';
 		pen.font = `500 ${2.7 * unit}px Anybody, sans-serif`;
-		[['The scout', 17, room.read * long, '#ffb46b'], ['The film', 34, film.currentTime, `rgb(${PAPER})`]].forEach(([name, y, done, color]) => {
+		[['The scout', 17, room.read * long, '#ffb46b'], ['The film', 34, room.clock(), `rgb(${PAPER})`]].forEach(([name, y, done, color]) => {
 			pen.fillStyle = `rgba(${PAPER}, .7)`;
 			pen.fillText(name, 6 * unit, (y - 5) * unit);
 			for (let i = 1; i < ends.length; i++) {
@@ -116,7 +121,7 @@ const drawings = {
 			}
 		});
 		// What the words take into account at this moment: the rest of the shot, seen before you see it.
-		const now = film.currentTime;
+		const now = room.clock();
 		const until = ends.find(end => end > now) ?? long;
 		pen.strokeStyle = '#ffb46b';
 		pen.lineWidth = Math.max(1, 0.35 * unit);

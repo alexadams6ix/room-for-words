@@ -144,16 +144,15 @@ export class Words {
 
 	/**
 	 * How well the words would fill each size of room, 0 to 1.
-	 * @param {number} cols @param {number} rows of the grid
-	 * @param {number} square its side in pixels
-	 * @param {number} air pixels to keep free inside a room
+	 * @param {{cols: number, rows: number, wide: number, high: number, air: number}} grid `wide` and `high` are the pixels of
+	 *   one square, `air` the pixels to keep free inside a room
 	 */
-	suits(cols, rows, square, air) {
+	suits({cols, rows, wide, high, air}) {
 		const out = new Float32Array(cols * rows);
-		const [least, most] = [Math.max(18, 0.036 * rows * square), 0.36 * rows * square];
+		const [least, most] = [Math.max(18, 0.036 * rows * high), 0.36 * rows * high];
 		for (let h = 1; h <= rows; h++) {
 			for (let w = 1; w <= cols; w++) {
-				out[(h - 1) * cols + w - 1] = this.#fill(w * square - 2 * air, h * square - 2 * air, least, most)?.suit ?? 0;
+				out[(h - 1) * cols + w - 1] = this.#fill(w * wide - 2 * air, h * high - 2 * air, least, most)?.suit ?? 0;
 			}
 		}
 		return out;
