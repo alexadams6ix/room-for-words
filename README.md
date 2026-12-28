@@ -2,7 +2,7 @@
 
 Big titles that look for the quiet part of every shot in a film, stretch to fill it, and step aside when somebody walks in.
 
-**[Open the demo](https://alexadams6ix.github.io/room-for-words/)** and type your own words, pull them around, or try it with your own film or your camera. Hold the film (or the space key) to see what the words see.
+**[Open the demo](https://imagera.ai/labs/room-for-words)** and type your own words, pull them around, or try it with your own film or your camera. Hold the film (or the space key) to see what the words see.
 
 ![Titles change place from shot to shot: in the evening sky beside a hut, on a wooden wall, inside a hole in the ice](preview.webp)
 
